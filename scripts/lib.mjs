@@ -46,6 +46,8 @@ const TEST_CALLS = new Set([
   "manifestsFromBody",
   "domRules",
   "pageHints",
+  "hooksOff",
+  "hooklessHosts",
   "requestHeaders",
   "mirrorGroups",
 ]);

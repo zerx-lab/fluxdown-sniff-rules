@@ -1,0 +1,42 @@
+{
+  "rules": [
+    {
+      "id": "official.cctv.no-hooks",
+      "version": 1,
+      "tier": "official",
+      "title": "央视：不装页面钩子（h5e 解密检测到原生方法被包装会故意花屏）",
+      "stage": "page",
+      "match": {
+        "pageHost": [
+          "cctv.com",
+          "cntv.cn",
+          "yangshipin.cn"
+        ]
+      },
+      "action": {
+        "kind": "hooks",
+        "mode": "off"
+      }
+    }
+  ],
+  "tests": [
+    {
+      "name": "央视直播页不装钩子",
+      "call": "hooksOff",
+      "args": ["https://tv.cctv.com/live/cctv13/"],
+      "expect": true
+    },
+    {
+      "name": "央视频不装钩子",
+      "call": "hooksOff",
+      "args": ["https://www.yangshipin.cn/tv/home"],
+      "expect": true
+    },
+    {
+      "name": "相似域名不受影响",
+      "call": "hooksOff",
+      "args": ["https://notcctv.com/live/"],
+      "expect": false
+    }
+  ]
+}

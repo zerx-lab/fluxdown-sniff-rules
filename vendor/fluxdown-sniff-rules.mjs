@@ -1700,7 +1700,7 @@ var STAGE_ACTIONS = {
   track: ["track"],
   body: ["extract", "manifest"],
   dom: ["dom"],
-  page: ["title", "player"],
+  page: ["title", "player", "hooks"],
   request: ["headers"]
 };
 var ALLOWED_RULE_HEADERS = new Set([
@@ -2058,6 +2058,14 @@ function checkRule(rule, expectedTier) {
       }
       if (!hasHost(rule.match) && rule.tier !== "local")
         return bad("page_scope_required", "page 规则必须限定 host 或 pageHost");
+      break;
+    }
+    case "hooks": {
+      if (a.mode !== "off")
+        return bad("hooks_mode_invalid", "hooks.mode 只能是 off");
+      const keys = Object.keys(rule.match);
+      if (keys.length !== 1 || keys[0] !== "pageHost" || !hasHost(rule.match) || rule.exclude !== undefined)
+        return bad("hooks_scope_invalid", "hooks 规则只能用 match.pageHost 限定站点，且不得带 exclude");
       break;
     }
     case "headers": {
@@ -2518,6 +2526,7 @@ function compileRules(input) {
   const pageRules = byKind("title", "player");
   const headerRules = byKind("headers");
   const mirrorRules = byKind("mirror");
+  const hookRules = byKind("hooks");
   const participates = (r) => !r.rule.classifyOnly && !(r.rule.requires === "sniffImages" && !options.sniffImages);
   const responseIndex = buildExtIndex(responseRules.filter(participates));
   const ignoreIndex = buildExtIndex(responseRules.filter((r) => r.rule.action.kind === "ignore"));
@@ -2830,6 +2839,17 @@ function compileRules(input) {
           hints.players.push({ selector: a.selector });
       }
       return hints;
+    },
+    hooksOff(pageUrl) {
+      const c = makeCtx(pageUrl, pageUrl);
+      return hookRules.some((r) => r.matches(c));
+    },
+    hooklessHosts() {
+      const out = new Set;
+      for (const r of hookRules)
+        for (const h of r.rule.match.pageHost ?? [])
+          out.add(h);
+      return [...out];
     },
     requestHeaders(url, pageUrl) {
       const c = makeCtx(url, pageUrl);
